@@ -1,0 +1,5 @@
+node_modules/
+dist/
+playground/public/sample.pdf
+.DS_Store
+*.tgz
