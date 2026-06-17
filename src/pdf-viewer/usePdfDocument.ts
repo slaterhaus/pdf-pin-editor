@@ -5,9 +5,9 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 let workerConfigured = false;
 
 /**
- * Escape hatch for bundlers that cannot resolve the automatic
- * `new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url)` reference.
- * Call once at app startup before rendering any PDF component.
+ * Configure the pdfjs worker URL. Call once at app startup before rendering
+ * any PDF component, e.g.:
+ *   setPdfWorkerSrc(new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString())
  */
 export function setPdfWorkerSrc(src: string): void {
   pdfjs.GlobalWorkerOptions.workerSrc = src;
@@ -16,16 +16,9 @@ export function setPdfWorkerSrc(src: string): void {
 
 function ensureWorker(): void {
   if (workerConfigured || pdfjs.GlobalWorkerOptions.workerSrc) return;
-  try {
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-      'pdfjs-dist/build/pdf.worker.min.mjs',
-      import.meta.url,
-    ).toString();
-    workerConfigured = true;
-  } catch {
-    // Leave unset; pdfjs will throw a descriptive error and the consumer
-    // can call setPdfWorkerSrc() instead.
-  }
+  // Worker must be configured by the consumer via setPdfWorkerSrc() or by their
+  // bundler (e.g. Vite's new URL() pattern). Leaving it unset lets pdfjs throw
+  // a descriptive error rather than silently bundling the worker inline here.
 }
 
 export interface UsePdfDocumentResult {
