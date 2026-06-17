@@ -126,6 +126,12 @@ export function PdfViewer({
     (pin) => pinFilter === 'all' || pin.type === pinFilter,
   );
 
+  useEffect(() => {
+    if (selectedPin && !visiblePins.some((p) => p.id === selectedPin.id)) {
+      setSelectedPin(null);
+    }
+  }, [visiblePins, selectedPin]);
+
   return (
     <div className={styles.container}>
       <div className={styles['group-container']}>
