@@ -3,3 +3,5 @@ dist/
 playground/public/sample.pdf
 .DS_Store
 *.tgz
+.idea
+docs/

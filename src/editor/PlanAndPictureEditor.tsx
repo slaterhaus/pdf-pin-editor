@@ -1,10 +1,9 @@
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import styles from './editor.module.scss';
 import { TabbedCarousel } from '../tabbed-carousel/TabbedCarousel';
 import { PdfViewer } from '../pdf-viewer/PdfViewer';
-import type {
-  EditorMode, ImageItem, PageInfo, Pin, PinsByPage, Render360, TabType,
-} from '../types';
+import type { EditorMode, ImageItem, PageInfo, Pin, PinsByPage, TabType } from '../types';
 
 export interface PlanAndPictureEditorProps {
   /** PDF source — a Blob, or a URL that pdfjs fetches directly */
@@ -15,13 +14,14 @@ export interface PlanAndPictureEditorProps {
   /** Seeds internal pin state on mount; later changes are ignored */
   initialPins?: PinsByPage;
   mode?: EditorMode;
-  /** Renders 360° images in the pin modal; falls back to a plain <img> */
-  render360?: Render360;
-  /** Carousel loading indicator (e.g. while the consumer filters used images) */
+  /** Carousel loading indicator */
   imagesLoading?: boolean;
+  /** Custom pin renderer — receives the pin and current zoom */
+  renderPin?: (pin: Pin, zoom: number) => ReactNode;
   onChange?: (event: { pins: PinsByPage }) => void;
   onPinAdd?: (pin: Pin) => void;
   onPinRemove?: (pin: Pin) => void;
+  onPinClick?: (pin: Pin) => void;
 }
 
 export function PlanAndPictureEditor({
@@ -31,11 +31,12 @@ export function PlanAndPictureEditor({
   images360 = [],
   initialPins = {},
   mode = 'view',
-  render360,
   imagesLoading = false,
+  renderPin,
   onChange,
   onPinAdd,
   onPinRemove,
+  onPinClick,
 }: PlanAndPictureEditorProps) {
   const [pins, setPins] = useState<PinsByPage>(initialPins);
   const [activeTab, setActiveTab] = useState<TabType>('still');
@@ -55,6 +56,11 @@ export function PlanAndPictureEditor({
     onChange?.({ pins: next });
   };
 
+  // Merge selected carousel image into pin data so consumers can read it off the pin
+  const pinData = currentImage
+    ? { type: activeTab, imageUrl: currentImage.url, imageId: currentImage.id }
+    : undefined;
+
   return (
     <div className={styles.editor}>
       {mode === 'edit' && (
@@ -72,11 +78,10 @@ export function PlanAndPictureEditor({
         pages={pages}
         pins={pins}
         mode={mode}
-        currentImage={currentImage}
-        activeTab={activeTab}
-        render360={render360}
+        pinData={pinData}
         onPinAdd={handlePinAdd}
-        onPinRemove={handlePinRemove}
+        onPinClick={onPinClick}
+        renderPin={renderPin}
       />
     </div>
   );

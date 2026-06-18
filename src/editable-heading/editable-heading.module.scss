@@ -1,29 +1,45 @@
-.editable-heading-icon {
-  margin-left: 1rem;
-}
-
 .editable-heading {
-  display: flex;
-  align-items: start;
-  flex-direction: column;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 
   h1 {
-    &:focus {
-      background-color: #f0f0f0;
-      transition: all 0.3s ease;
-      outline: 2px solid #8e44ad;
-      outline-offset: 2px;
-    }
-    &:focus,
-    &:hover {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    border-radius: 6px;
+    padding: 2px 4px;
+    outline: none;
+    transition: background 0.15s, outline-color 0.15s;
+
+    &[contenteditable='true'] {
       cursor: text;
+
+      &:hover {
+        background: rgba(124, 58, 237, 0.06);
+      }
+
+      &:focus {
+        background: rgba(124, 58, 237, 0.08);
+        outline: 2px solid #7c3aed;
+        outline-offset: 1px;
+      }
     }
   }
 
   svg {
-    width: 24px;
-    height: 24px;
-    color: #8e44ad;
+    width: 18px;
+    height: 18px;
+    color: #7c3aed;
+    opacity: 0.6;
     cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+
+    &:hover {
+      opacity: 1;
+    }
   }
 }

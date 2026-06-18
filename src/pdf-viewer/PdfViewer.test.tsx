@@ -19,9 +19,9 @@ const pages = [
   { pageNumber: 2, pageName: 'Elevations' },
 ];
 
-const stillPin: Pin = { id: 'p1', x: 0.25, y: 0.25, page: 1, type: 'still', imageUrl: 'https://x.com/a.jpg' };
-const pin360: Pin = { id: 'p2', x: 0.75, y: 0.75, page: 1, type: '360', imageUrl: 'https://x.com/b.jpg' };
-const pins: PinsByPage = { 1: [stillPin, pin360] };
+const pinA: Pin = { id: 'p1', x: 0.25, y: 0.25, page: 1 };
+const pinB: Pin = { id: 'p2', x: 0.75, y: 0.75, page: 1 };
+const pins: PinsByPage = { 1: [pinA, pinB] };
 
 function stubRect(canvas: HTMLElement) {
   canvas.getBoundingClientRect = () =>
@@ -38,7 +38,7 @@ describe('PdfViewer', () => {
     const onPinAdd = vi.fn();
     const { container } = render(
       <PdfViewer pdf="https://x.com/doc.pdf" pages={pages} pins={{}} mode="edit"
-        currentImage={{ id: 'i1', url: 'https://x.com/i1.jpg' }} activeTab="still" onPinAdd={onPinAdd} />,
+        pinData={{ imageUrl: 'https://x.com/i1.jpg', type: 'still' }} onPinAdd={onPinAdd} />,
     );
     const canvas = container.querySelector('canvas')!;
     stubRect(canvas);
@@ -48,28 +48,25 @@ describe('PdfViewer', () => {
     );
   });
 
-  it('does not add pins in view mode or without a selected image', async () => {
+  it('does not add pins in view mode', async () => {
     const onPinAdd = vi.fn();
-    const { container, rerender } = render(
-      <PdfViewer pdf="https://x.com/doc.pdf" pages={pages} pins={{}} mode="view"
-        currentImage={{ id: 'i1', url: 'https://x.com/i1.jpg' }} onPinAdd={onPinAdd} />,
+    const { container } = render(
+      <PdfViewer pdf="https://x.com/doc.pdf" pages={pages} pins={{}} mode="view" onPinAdd={onPinAdd} />,
     );
     const canvas = container.querySelector('canvas')!;
     stubRect(canvas);
     fireEvent.doubleClick(canvas, { clientX: 400, clientY: 150 });
-    rerender(
-      <PdfViewer pdf="https://x.com/doc.pdf" pages={pages} pins={{}} mode="edit"
-        currentImage={null} onPinAdd={onPinAdd} />,
-    );
-    fireEvent.doubleClick(canvas, { clientX: 400, clientY: 150 });
     expect(onPinAdd).not.toHaveBeenCalled();
   });
 
-  it('filters pins with the ImageTypeSelector', async () => {
-    render(<PdfViewer pdf="https://x.com/doc.pdf" pages={pages} pins={pins} />);
+  it('calls onPinClick when a pin is clicked', async () => {
+    const onPinClick = vi.fn();
+    render(
+      <PdfViewer pdf="https://x.com/doc.pdf" pages={pages} pins={pins} onPinClick={onPinClick} />,
+    );
     await waitFor(() => expect(screen.getAllByTestId('pdf-pin')).toHaveLength(2));
-    fireEvent.click(screen.getByRole('button', { name: 'Still picture' }));
-    expect(screen.getAllByTestId('pdf-pin')).toHaveLength(1);
+    fireEvent.click(screen.getAllByTestId('pdf-pin')[0]);
+    expect(onPinClick).toHaveBeenCalledWith(pinA);
   });
 
   it('shows pins of the newly selected page only', async () => {
@@ -77,20 +74,6 @@ describe('PdfViewer', () => {
     await waitFor(() => expect(screen.getAllByTestId('pdf-pin')).toHaveLength(2));
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } });
     expect(screen.queryAllByTestId('pdf-pin')).toHaveLength(0);
-  });
-
-  it('opens the pin modal on pin click and removes via delete', async () => {
-    const onPinRemove = vi.fn();
-    render(
-      <PdfViewer pdf="https://x.com/doc.pdf" pages={pages} pins={pins} mode="edit"
-        onPinRemove={onPinRemove} />,
-    );
-    await waitFor(() => expect(screen.getAllByTestId('pdf-pin')).toHaveLength(2));
-    fireEvent.click(screen.getAllByTestId('pdf-pin')[0]);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Marker' }));
-    expect(onPinRemove).toHaveBeenCalledWith(stillPin);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('zooms in and out within bounds', async () => {
@@ -101,5 +84,17 @@ describe('PdfViewer', () => {
     await waitFor(() =>
       expect(inner).toHaveStyle({ transform: 'translate(0px, 0px) scale(1.25)' }),
     );
+  });
+
+  it('uses a custom renderPin when provided', async () => {
+    render(
+      <PdfViewer
+        pdf="https://x.com/doc.pdf"
+        pages={pages}
+        pins={pins}
+        renderPin={(pin) => <span data-testid="custom-pin">{pin.id}</span>}
+      />,
+    );
+    await waitFor(() => expect(screen.getAllByTestId('custom-pin')).toHaveLength(2));
   });
 });

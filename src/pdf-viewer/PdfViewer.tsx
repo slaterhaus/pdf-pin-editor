@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import styles from './pdf-viewer.module.scss';
 import { usePdfDocument } from './usePdfDocument';
 import { PdfPageSelect } from '../pdf-page-select/PdfPageSelect';
-import { ImageTypeSelector } from '../image-type-selector/ImageTypeSelector';
-import { PinModal } from '../pin-modal/PinModal';
-import { MarkerPinIcon, WatchIcon } from '../icons/icons';
+import { MarkerPinIcon } from '../icons/icons';
 import { debounce } from '../utils/debounce';
-import type {
-  EditorMode, ImageItem, PageInfo, Pin, PinFilter, PinsByPage, Render360, TabType,
-} from '../types';
+import type { EditorMode, ImageItem, PageInfo, Pin, PinsByPage, TabType } from '../types';
 
 const ZOOM_INCREMENT = 0.25;
 const MIN_ZOOM = 0.75;
@@ -29,13 +25,14 @@ export interface PdfViewerProps {
   pages: PageInfo[];
   pins: PinsByPage;
   mode?: EditorMode;
-  /** Image used for new pins on double-click (edit mode) */
-  currentImage?: ImageItem | null;
-  /** Type assigned to newly added pins */
-  activeTab?: TabType;
-  render360?: Render360;
+  /** Arbitrary data merged into new pins on double-click (edit mode) */
+  pinData?: Record<string, unknown>;
+  /** Called when the user double-clicks to place a pin */
   onPinAdd?: (pin: Pin) => void;
-  onPinRemove?: (pin: Pin) => void;
+  /** Called when a pin is clicked */
+  onPinClick?: (pin: Pin) => void;
+  /** Custom pin renderer — receives the pin and current zoom; defaults to MarkerPinIcon */
+  renderPin?: (pin: Pin, zoom: number) => ReactNode;
 }
 
 export function PdfViewer({
@@ -43,18 +40,15 @@ export function PdfViewer({
   pages,
   pins,
   mode = 'view',
-  currentImage = null,
-  activeTab = 'still',
-  render360,
+  pinData,
   onPinAdd,
-  onPinRemove,
+  onPinClick,
+  renderPin,
 }: PdfViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { document: pdfDocument } = usePdfDocument(pdf);
   const [pageNumber, setPageNumber] = useState(pages[0]?.pageNumber ?? 1);
   const [zoom, setZoom] = useState(mode === 'edit' ? 1 : 1.25);
-  const [pinFilter, setPinFilter] = useState<PinFilter>('all');
-  const [selectedPin, setSelectedPin] = useState<Pin | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [startPan, setStartPan] = useState({ x: 0, y: 0 });
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -66,7 +60,7 @@ export function PdfViewer({
     const canvas = canvasRef.current;
     if (!canvas) return;
     const canvasContext = canvas.getContext('2d');
-    if (!canvasContext) return; // jsdom / unsupported environments
+    if (!canvasContext) return;
     canvas.width = viewport.width;
     canvas.height = viewport.height;
     await page.render({ canvasContext, viewport }).promise;
@@ -83,15 +77,14 @@ export function PdfViewer({
   };
 
   const handleCanvasDoubleClick = (e: MouseEvent) => {
-    if (mode !== 'edit' || !currentImage || !canvasRef.current || !onPinAdd) return;
+    if (mode !== 'edit' || !canvasRef.current || !onPinAdd) return;
     const rect = canvasRef.current.getBoundingClientRect();
     onPinAdd({
       id: newPinId(),
       x: (e.clientX - rect.left) / rect.width,
       y: (e.clientY - rect.top) / rect.height,
       page: pageNumber,
-      type: activeTab,
-      imageUrl: currentImage.url,
+      ...pinData,
     });
   };
 
@@ -117,27 +110,20 @@ export function PdfViewer({
   };
   const handleMouseUp = () => setIsPanning(false);
 
-  const handleDelete = (pin: Pin) => {
-    onPinRemove?.(pin);
-    setSelectedPin(null);
-  };
+  const visiblePins = pins[pageNumber] ?? [];
 
-  const visiblePins = (pins[pageNumber] ?? []).filter(
-    (pin) => pinFilter === 'all' || pin.type === pinFilter,
+  const defaultRenderPin = (_pin: Pin, z: number) => (
+    <MarkerPinIcon
+      className={styles['pin--still']}
+      style={{ transform: `translate(-50%, -100%) scale(${1 / z})` }}
+    />
   );
-
-  useEffect(() => {
-    if (selectedPin && !visiblePins.some((p) => p.id === selectedPin.id)) {
-      setSelectedPin(null);
-    }
-  }, [visiblePins, selectedPin]);
 
   return (
     <div className={styles.container}>
       <div className={styles['group-container']}>
         <div className={styles['left-controls-container']}>
           <PdfPageSelect pageNumber={pageNumber} pages={pages} onPageChange={handlePageChange} />
-          <ImageTypeSelector value={pinFilter} onChange={setPinFilter} />
         </div>
         <div className={styles['zoom-controls']}>
           <button type="button" aria-label="Zoom out" onClick={handleZoomOut} disabled={zoom === MIN_ZOOM}>
@@ -165,45 +151,27 @@ export function PdfViewer({
               onDoubleClick={handleCanvasDoubleClick}
               style={{ width: '100%', height: '100%' }}
             />
-            {visiblePins.map((pin) => {
-              const Icon = pin.type === '360' ? WatchIcon : MarkerPinIcon;
-              return (
-                <Icon
-                  data-testid="pdf-pin"
-                  className={styles.pin}
-                  key={pin.id}
-                  style={{
-                    position: 'absolute',
-                    left: `${pin.x * 100}%`,
-                    top: `${pin.y * 100}%`,
-                    width: '12px',
-                    height: '12px',
-                    fill: pin.type === '360' ? 'blue' : 'red',
-                    borderRadius: '50%',
-                    transform: `translate(-50%, -50%) scale(${1 / zoom})`,
-                    cursor: 'pointer',
-                    boxShadow:
-                      pin.id === selectedPin?.id ? '0 0 10px 5px rgba(255, 0, 0, 0.8)' : 'none',
-                  }}
-                  onClick={() => setSelectedPin(pin)}
-                />
-              );
-            })}
+            {visiblePins.map((pin) => (
+              <div
+                key={pin.id}
+                data-testid="pdf-pin"
+                className={styles.pin}
+                style={{
+                  position: 'absolute',
+                  left: `${pin.x * 100}%`,
+                  top: `${pin.y * 100}%`,
+                }}
+                onClick={() => onPinClick?.(pin)}
+              >
+                {renderPin ? renderPin(pin, zoom) : defaultRenderPin(pin, zoom)}
+              </div>
+            ))}
           </div>
         </section>
-
-        {selectedPin && (
-          <PinModal
-            pin={selectedPin}
-            pins={visiblePins}
-            mode={mode}
-            render360={render360}
-            onClose={() => setSelectedPin(null)}
-            onNavigate={setSelectedPin}
-            onDelete={handleDelete}
-          />
-        )}
       </div>
     </div>
   );
 }
+
+// Keep re-exporting these for consumers who build their own pin renderers
+export type { ImageItem, TabType };

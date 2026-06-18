@@ -1,51 +1,35 @@
 .container {
-  width: fit-content;
-  bottom: 2rem;
-  left: 12rem;
-  padding: 2px 2px 2px 4px;
-  z-index: 2;
-  display: flex;
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    right: 0;
-    top: 2rem;
-    bottom: unset;
-    left: unset;
-  }
+  display: inline-flex;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  overflow: hidden;
 }
 
 .button {
-  background-color: white;
+  background: none;
   border: none;
-  color: #000;
-  padding: 8px 10px;
-  border-radius: 0;
+  color: #64748b;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.3s ease;
-  width: 96px;
-  height: 2.25rem;
-  &:hover {
-    background-color: #e0e0e0;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+
+  &:hover:not(.active) {
+    background: #f8fafc;
+    color: #334155;
   }
+
   &.active {
-    background-color: #d5d5d5;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    background: #7c3aed;
+    color: white;
   }
-  &:nth-child(1) {
-    border-bottom-left-radius: 6px;
-    border-top-left-radius: 6px;
-  }
-  &:nth-child(2) {
-    border-left: 2px solid #b6b9bf;
-    border-right: 2px solid #b6b9bf;
-  }
-  &:nth-child(3) {
-    border-bottom-right-radius: 6px;
-    border-top-right-radius: 6px;
-  }
-  @media (max-width: 1024px) {
-    border: none !important;
-    border-radius: 0 !important;
+
+  & + & {
+    border-left: 1px solid #e2e8f0;
   }
 }

@@ -60,9 +60,11 @@ export function PinModal({ pin, pins, mode, render360, onClose, onNavigate, onDe
           )}
         </div>
         {mode === 'edit' && (
-          <button type="button" className={styles['delete-button']} onClick={() => onDelete(pin)}>
-            Delete Marker
-          </button>
+          <div className={styles['modal-footer']}>
+            <button type="button" className={styles['delete-button']} onClick={() => onDelete(pin)}>
+              Delete Marker
+            </button>
+          </div>
         )}
       </div>
     </div>

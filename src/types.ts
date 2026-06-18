@@ -1,8 +1,4 @@
-import type { ReactNode } from 'react';
-
-export type PinType = 'still' | '360';
-export type TabType = PinType;
-export type PinFilter = 'all' | PinType;
+export type TabType = 'still' | '360';
 export type EditorMode = 'edit' | 'view';
 
 export interface Pin {
@@ -12,8 +8,7 @@ export interface Pin {
   /** Vertical position, normalized 0–1 relative to page height */
   y: number;
   page: number;
-  type: PinType;
-  imageUrl: string;
+  [key: string]: unknown;
 }
 
 export interface PageInfo {
@@ -28,5 +23,3 @@ export interface ImageItem {
 }
 
 export type PinsByPage = Record<number, Pin[]>;
-
-export type Render360 = (src: string) => ReactNode;

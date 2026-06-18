@@ -16,7 +16,7 @@ import type { Pin, PinsByPage } from '../types';
 
 const pages = [{ pageNumber: 1, pageName: 'Floor Plan' }];
 const stills = [{ id: 'i1', url: 'https://x.com/i1.jpg' }];
-const existingPin: Pin = { id: 'p1', x: 0.1, y: 0.1, page: 1, type: 'still', imageUrl: 'https://x.com/old.jpg' };
+const existingPin: Pin = { id: 'p1', x: 0.1, y: 0.1, page: 1 };
 const initialPins: PinsByPage = { 1: [existingPin] };
 
 function stubRect(canvas: HTMLElement) {
@@ -53,25 +53,21 @@ describe('PlanAndPictureEditor', () => {
     const canvas = container.querySelector('canvas')!;
     stubRect(canvas);
     fireEvent.doubleClick(canvas, { clientX: 400, clientY: 300 });
-    expect(onPinAdd).toHaveBeenCalledWith(expect.objectContaining({ x: 0.5, y: 0.5, type: 'still' }));
+    expect(onPinAdd).toHaveBeenCalledWith(expect.objectContaining({ x: 0.5, y: 0.5, page: 1 }));
     expect(onChange).toHaveBeenCalledWith({
       pins: { 1: [expect.objectContaining({ x: 0.5, y: 0.5 })] },
     });
     await waitFor(() => expect(screen.getAllByTestId('pdf-pin')).toHaveLength(1));
   });
 
-  it('removes a pin via the modal and emits onChange and onPinRemove', async () => {
-    const onChange = vi.fn();
-    const onPinRemove = vi.fn();
+  it('fires onPinClick when a pin is clicked', async () => {
+    const onPinClick = vi.fn();
     render(
-      <PlanAndPictureEditor pdf="https://x.com/doc.pdf" pages={pages} stillImages={stills}
-        mode="edit" initialPins={initialPins} onChange={onChange} onPinRemove={onPinRemove} />,
+      <PlanAndPictureEditor pdf="https://x.com/doc.pdf" pages={pages}
+        initialPins={initialPins} onPinClick={onPinClick} />,
     );
     await waitFor(() => expect(screen.getAllByTestId('pdf-pin')).toHaveLength(1));
     fireEvent.click(screen.getByTestId('pdf-pin'));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Marker' }));
-    expect(onPinRemove).toHaveBeenCalledWith(existingPin);
-    expect(onChange).toHaveBeenCalledWith({ pins: { 1: [] } });
-    await waitFor(() => expect(screen.queryAllByTestId('pdf-pin')).toHaveLength(0));
+    expect(onPinClick).toHaveBeenCalledWith(existingPin);
   });
 });
