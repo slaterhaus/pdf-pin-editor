@@ -23,6 +23,7 @@
     "test:watch": "vitest",
     "playground": "vite --config playground/vite.config.ts",
     "playground:sample": "node playground/scripts/make-sample.mjs",
+    "build:playground": "node playground/scripts/make-sample.mjs && VITE_BASE_PATH=/pdf-pin-editor/ vite build --config playground/vite.config.ts --outDir ../dist-playground --emptyOutDir",
     "prepublishOnly": "npm test && npm run build"
   },
   "peerDependencies": {
